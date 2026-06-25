@@ -2,47 +2,160 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="TuneTagger for BugsMusic" Height="820" Width="1320" MinHeight="650" MinWidth="980"
+        Icon="Assets/TuneTagger.ico"
         AllowDrop="True" Drop="Window_Drop" DragOver="Window_DragOver"
-        Background="#F3F5F8" FontFamily="Segoe UI">
+        Background="#F7F5FC" FontFamily="Segoe UI" Foreground="#262238">
     <Window.Resources>
+        <SolidColorBrush x:Key="AccentBrush" Color="#8B79C8"/>
+        <SolidColorBrush x:Key="AccentHoverBrush" Color="#7967B8"/>
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#EEEAF9"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#FEFDFF"/>
+        <SolidColorBrush x:Key="BorderBrush" Color="#DED8EC"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#756F86"/>
+
         <Style TargetType="Button">
             <Setter Property="MinHeight" Value="34"/>
             <Setter Property="Padding" Value="12,6"/>
             <Setter Property="Margin" Value="3"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="#F4F1FA"/>
+            <Setter Property="Foreground" Value="#393249"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="7" SnapsToDevicePixels="True">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="#EAE5F6"/>
+                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#BDB2DC"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonBorder" Property="Background" Value="#DDD5F0"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.48"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="TextBox">
             <Setter Property="MinHeight" Value="32"/>
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="Margin" Value="3"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="SelectionBrush" Value="#CFC5EA"/>
         </Style>
         <Style TargetType="GroupBox">
-            <Setter Property="Margin" Value="8"/>
-            <Setter Property="Padding" Value="8"/>
-            <Setter Property="Background" Value="White"/>
-            <Setter Property="BorderBrush" Value="#D7DDE6"/>
+            <Setter Property="Margin" Value="7"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GroupBox">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="11" Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <ContentPresenter ContentSource="Header" Margin="2,0,0,10"
+                                                  TextElement.FontSize="15" TextElement.FontWeight="SemiBold"
+                                                  TextElement.Foreground="#4D4465"/>
+                                <ContentPresenter Grid.Row="1"/>
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
         <Style TargetType="DataGrid">
             <Setter Property="CanUserAddRows" Value="False"/>
             <Setter Property="AutoGenerateColumns" Value="False"/>
-            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="GridLinesVisibility" Value="None"/>
             <Setter Property="HeadersVisibility" Value="Column"/>
             <Setter Property="SelectionMode" Value="Extended"/>
             <Setter Property="Margin" Value="0,6,0,0"/>
-            <Setter Property="RowHeight" Value="30"/>
+            <Setter Property="RowHeight" Value="34"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="AlternatingRowBackground" Value="#FBFAFE"/>
+            <Setter Property="RowBackground" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#EEEAF5"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+        </Style>
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Background" Value="#F1EDF8"/>
+            <Setter Property="Foreground" Value="#554C6B"/>
+            <Setter Property="BorderBrush" Value="#E4DEEF"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style TargetType="DataGridRow">
+            <Setter Property="BorderBrush" Value="#F0ECF6"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#E7E1F5"/>
+                    <Setter Property="Foreground" Value="#322A47"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F3F0FA"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="ListBox">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="9,7"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#E7E1F5"/>
+                    <Setter Property="Foreground" Value="#322A47"/>
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#F3F0FA"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style TargetType="ProgressBar">
+            <Setter Property="Foreground" Value="{StaticResource AccentBrush}"/>
+            <Setter Property="Background" Value="#E8E3F2"/>
         </Style>
     </Window.Resources>
 
-    <Grid Margin="12">
+    <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <DockPanel Grid.Row="0" LastChildFill="True" Margin="4">
-            <TextBlock DockPanel.Dock="Left" Text="TuneTagger for BugsMusic" FontSize="24" FontWeight="SemiBold" Foreground="#1E293B" VerticalAlignment="Center"/>
-            <TextBlock x:Name="StatusText" Text="음악 파일을 드래그하거나 파일 추가를 눌러 시작" Foreground="#64748B" FontSize="13" Margin="18,6,0,0" VerticalAlignment="Center"/>
+        <DockPanel Grid.Row="0" LastChildFill="True" Margin="7,2,7,8">
+            <Border DockPanel.Dock="Left" Width="42" Height="42" CornerRadius="11" Margin="0,0,11,0">
+                <Image Source="Assets/TuneTagger.png" Stretch="Uniform"/>
+            </Border>
+            <TextBlock DockPanel.Dock="Left" Text="TuneTagger for BugsMusic" FontSize="24" FontWeight="SemiBold" Foreground="#302943" VerticalAlignment="Center"/>
+            <TextBlock x:Name="StatusText" Text="음악 파일을 드래그하거나 파일 추가를 눌러 시작" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="18,6,0,0" VerticalAlignment="Center"/>
         </DockPanel>
 
         <Grid Grid.Row="1">
@@ -60,8 +173,10 @@
                         <Button Content="목록 비우기" Click="ClearFiles_Click"/>
                         <Button Content="Tag 초기화" Click="ResetTags_Click"/>
                     </WrapPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="여기에 FLAC/MP3/M4A/WAV 파일을 드래그" Foreground="#64748B" Margin="4,2,4,4"/>
-                    <DataGrid x:Name="FilesGrid" ItemsSource="{Binding LocalFiles}" SelectionChanged="FilesGrid_SelectionChanged">
+                    <TextBlock DockPanel.Dock="Top" Text="여기에 FLAC/MP3/M4A/WAV 파일을 드래그" Foreground="{StaticResource MutedBrush}" Margin="4,4,4,5"/>
+                    <DataGrid x:Name="FilesGrid" ItemsSource="{Binding LocalFiles}" SelectionChanged="FilesGrid_SelectionChanged"
+                              PreviewMouseLeftButtonDown="FilesGrid_PreviewMouseLeftButtonDown"
+                              MouseMove="FilesGrid_MouseMove">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="42"/>
                             <DataGridTextColumn Header="파일명" Binding="{Binding FileName}" Width="2*"/>
@@ -81,7 +196,12 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0">
-                        <TextBox x:Name="SearchBox" KeyDown="SearchBox_KeyDown" ToolTip="앨범명 또는 곡명 검색어"/>
+                        <TextBox x:Name="SearchBox" KeyDown="SearchBox_KeyDown" TextChanged="SearchBox_TextChanged"
+                                 ToolTip="앨범명 또는 곡명 검색어"/>
+                        <TextBlock x:Name="SearchHintText"
+                                   Text="2개 이상의 앨범이 감지됨 · 검색할 앨범명을 직접 입력하세요"
+                                   Visibility="Collapsed" Foreground="#8B63B7" FontWeight="SemiBold"
+                                   FontSize="12" Margin="7,1,4,4" TextWrapping="Wrap"/>
                         <UniformGrid Columns="3">
                             <Button Content="앨범 검색" Click="SearchAlbums_Click"/>
                             <Button Content="곡명 검색" Click="SearchTracks_Click"/>
@@ -94,7 +214,7 @@
                              SelectionChanged="SearchResultsList_SelectionChanged"
                              MouseDoubleClick="SearchResults_DoubleClick" Margin="0,6,0,6"/>
 
-                    <Border Grid.Row="2" BorderBrush="#D7DDE6" BorderThickness="1" Background="#F8FAFC" Margin="0,0,0,6">
+                    <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Background="#F7F4FB" CornerRadius="8" Margin="0,0,0,6">
                         <Image x:Name="CoverPreview" Stretch="Uniform"/>
                     </Border>
                 </Grid>
@@ -103,15 +223,15 @@
             <GroupBox Grid.Column="2" Header="앨범 / 매칭 / 적용">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Top">
-                        <TextBlock x:Name="AlbumTitleText" Text="앨범을 선택하면 트랙 정보가 표시됨" FontWeight="SemiBold" FontSize="15" Foreground="#1E293B" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="AlbumMetaText" Text="" Foreground="#64748B" Margin="0,2,0,6" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="AlbumTitleText" Text="앨범을 선택하면 트랙 정보가 표시됨" FontWeight="SemiBold" FontSize="15" Foreground="#302943" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="AlbumMetaText" Text="" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,6" TextWrapping="Wrap"/>
                         <UniformGrid Columns="3">
                             <Button Content="자동 매칭" Click="AutoMatch_Click"/>
                             <Button Content="선택 연결" Click="ManualMatch_Click"/>
                             <Button Content="연결 해제" Click="Unmatch_Click"/>
                         </UniformGrid>
-                        <Button Content="일괄 적용" Click="ApplyTags_Click" Background="#FF8A00" Foreground="White" FontWeight="SemiBold"/>
-                        <TextBlock Text="오른쪽 목록의 파일명을 드래그해서 트랙 위치를 바꿀 수 있음" Foreground="#64748B" Margin="4,4,4,0"/>
+                        <Button Content="일괄 적용" Click="ApplyTags_Click" Background="{StaticResource AccentBrush}" BorderBrush="#7B69B9" Foreground="White" FontWeight="SemiBold"/>
+                        <TextBlock Text="오른쪽 목록의 파일명을 드래그해서 트랙 위치를 바꿀 수 있음" Foreground="{StaticResource MutedBrush}" Margin="4,5,4,0"/>
                     </StackPanel>
                     <DataGrid x:Name="TracksGrid" ItemsSource="{Binding AlbumTracks}" AllowDrop="True"
                               PreviewMouseLeftButtonDown="TracksGrid_PreviewMouseLeftButtonDown"

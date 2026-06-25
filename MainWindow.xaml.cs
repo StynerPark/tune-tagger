@@ -24,6 +24,9 @@ public partial class MainWindow : Window
     private BugsAlbum? _album;
     private Point _trackDragStartPoint;
     private LocalTrack? _trackDragFile;
+    private Point _fileDragStartPoint;
+    private LocalTrack? _fileDragFile;
+    private bool _multipleAlbumsDetected;
 
     public ObservableCollection<LocalTrack> LocalFiles => _state.LocalFiles;
     public ObservableCollection<SearchResult> SearchResults => _state.SearchResults;
@@ -45,7 +48,7 @@ public partial class MainWindow : Window
     {
         if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
         {
-            AddPaths(paths);
+            AddPaths(paths, replaceExisting: true);
         }
     }
 
@@ -74,8 +77,18 @@ public partial class MainWindow : Window
     private void ClearFiles_Click(object sender, RoutedEventArgs e)
     {
         _state.LocalFiles.Clear();
+        _multipleAlbumsDetected = false;
+        SearchHintText.Visibility = Visibility.Collapsed;
         RenumberFiles();
         SetStatus("파일 목록 비움");
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(SearchBox.Text))
+        {
+            SearchHintText.Visibility = Visibility.Collapsed;
+        }
     }
 
     private async void ResetTags_Click(object sender, RoutedEventArgs e)
@@ -287,6 +300,41 @@ public partial class MainWindow : Window
         }
     }
 
+    private void FilesGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _fileDragStartPoint = e.GetPosition(null);
+        _fileDragFile = GetRowItem<LocalTrack>(e.OriginalSource as DependencyObject);
+    }
+
+    private void FilesGrid_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _fileDragFile is null)
+        {
+            return;
+        }
+
+        var current = e.GetPosition(null);
+        if (Math.Abs(current.X - _fileDragStartPoint.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(current.Y - _fileDragStartPoint.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        try
+        {
+            var data = new DataObject(typeof(LocalTrack), _fileDragFile);
+            DragDrop.DoDragDrop(FilesGrid, data, DragDropEffects.Move);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("?쒕옒洹??ㅻ쪟: " + ex.Message);
+        }
+        finally
+        {
+            _fileDragFile = null;
+        }
+    }
+
     private void TracksGrid_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _trackDragStartPoint = e.GetPosition(null);
@@ -369,6 +417,12 @@ public partial class MainWindow : Window
         var query = SearchBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(query))
         {
+            if (_multipleAlbumsDetected)
+            {
+                SetStatus("여러 앨범이 감지됨: 검색할 앨범명을 직접 입력하세요");
+                SearchBox.Focus();
+                return;
+            }
             query = GuessSearchQuery();
             SearchBox.Text = query;
         }
@@ -387,6 +441,11 @@ public partial class MainWindow : Window
             foreach (var result in results)
             {
                 SearchResults.Add(result);
+            }
+            if (SearchResults.Count > 0)
+            {
+                SearchResultsList.SelectedIndex = 0;
+                SearchResultsList.ScrollIntoView(SearchResults[0]);
             }
             SetStatus($"검색 결과 {SearchResults.Count}개");
         }
@@ -455,9 +514,10 @@ public partial class MainWindow : Window
         await LoadAlbumAsync(SearchResults[0]);
     }
 
-    private void AddPaths(IEnumerable<string> paths)
+    private void AddPaths(IEnumerable<string> paths, bool replaceExisting = false)
     {
-        var files = paths.SelectMany(path =>
+        var inputPaths = paths.ToList();
+        var discoveredFiles = inputPaths.SelectMany(path =>
         {
             if (Directory.Exists(path))
             {
@@ -467,16 +527,31 @@ public partial class MainWindow : Window
         })
         .Where(path => AudioExtensions.Contains(System.IO.Path.GetExtension(path).ToLowerInvariant()))
         .Distinct(StringComparer.OrdinalIgnoreCase)
-        .Where(path => LocalFiles.All(f => !string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase)))
         .OrderBy(path => path, StringComparer.CurrentCultureIgnoreCase)
         .ToList();
+
+        if (discoveredFiles.Count == 0)
+        {
+            SetStatus("추가된 음악 파일 없음");
+            return;
+        }
+
+        if (replaceExisting)
+        {
+            LocalFiles.Clear();
+        }
+
+        var files = discoveredFiles
+            .Where(path => LocalFiles.All(f => !string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
 
         foreach (var path in files)
         {
             LocalFiles.Add(LocalTrack.FromFile(path));
         }
         RenumberFiles();
-        SetStatus(files.Count == 0 ? "추가된 음악 파일 없음" : $"{files.Count}개 파일 추가");
+        RefreshSearchContextFromFiles(discoveredFiles);
+        SetStatus(replaceExisting ? $"{files.Count}개 파일로 목록 교체" : $"{files.Count}개 파일 추가");
     }
 
     private void RenumberFiles()
@@ -549,7 +624,43 @@ public partial class MainWindow : Window
         var first = LocalFiles.FirstOrDefault();
         if (first is null) return "";
         var parent = Directory.GetParent(first.Path)?.Name ?? first.FileName;
-        return CleanName(parent);
+        return CleanName(RemoveLeadingDate(parent));
+    }
+
+    private void RefreshSearchContextFromFiles(IReadOnlyCollection<string> files)
+    {
+        var albumFolders = files
+            .Select(path => Directory.GetParent(path)?.FullName)
+            .Where(path => !string.IsNullOrWhiteSpace(path))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        _multipleAlbumsDetected = albumFolders.Count > 1;
+        var query = albumFolders.Count == 1
+            ? CleanName(RemoveLeadingDate(new DirectoryInfo(albumFolders[0]!).Name))
+            : "";
+
+        RefreshSearchContext(query);
+        SearchHintText.Visibility = _multipleAlbumsDetected ? Visibility.Visible : Visibility.Collapsed;
+        SearchBox.ToolTip = _multipleAlbumsDetected
+            ? "2개 이상의 앨범 폴더가 감지되었습니다. 검색할 앨범명을 직접 입력하세요."
+            : "앨범명 또는 곡명 검색어";
+    }
+
+    private void RefreshSearchContext(string query)
+    {
+        SearchBox.Text = query;
+        SearchResults.Clear();
+        _album = null;
+        AlbumTracks.Clear();
+        AlbumTitleText.Text = "앨범을 선택하면 트랙 정보가 표시됨";
+        AlbumMetaText.Text = "";
+        SetCoverPreview(null);
+    }
+
+    private static string RemoveLeadingDate(string value)
+    {
+        return Regex.Replace(value, @"^\s*(?:19|20)\d{2}[.\-_/ ]\d{1,2}[.\-_/ ]\d{1,2}\s*", "", RegexOptions.CultureInvariant).Trim();
     }
 
     private void AutoMatch()
@@ -564,24 +675,40 @@ public partial class MainWindow : Window
             SetMatch(file, null);
         }
 
+        var unassignedTracks = _album.Tracks.ToList();
+
+        // A tag track number is the strongest signal. When it is absent, use
+        // the leading number in filenames such as "01. Title.flac".
         foreach (var file in LocalFiles)
         {
-            BugsTrack? best = null;
-            var title = CleanName(System.IO.Path.GetFileNameWithoutExtension(file.FileName));
-            best = _album.Tracks.FirstOrDefault(t => t.TrackNo == file.Index);
-
-            var scored = _album.Tracks
-                .Select(t => new { Track = t, Score = Similarity(title, CleanName(t.Title)) })
-                .OrderByDescending(x => x.Score)
-                .FirstOrDefault();
-            if (scored is not null && scored.Score >= 0.42)
+            var trackNo = file.TagTrackNumber > 0
+                ? (int)file.TagTrackNumber
+                : ParseLeadingTrackNumber(file.FileName);
+            var numberedTrack = unassignedTracks.FirstOrDefault(t => t.TrackNo == trackNo);
+            if (numberedTrack is null)
             {
-                best = scored.Track;
+                continue;
             }
 
-            if (best is not null)
+            SetMatch(file, numberedTrack);
+            unassignedTracks.Remove(numberedTrack);
+        }
+
+        // Files without a usable number are matched by the complete title.
+        // Version markers such as Inst., Remix and Acoustic remain significant.
+        foreach (var file in LocalFiles.Where(f => f.MatchedTrack is null))
+        {
+            var title = CleanName(System.IO.Path.GetFileNameWithoutExtension(file.FileName));
+            var scored = unassignedTracks
+                .Select(t => new { Track = t, Score = TitleMatchScore(title, CleanName(t.Title)) })
+                .OrderByDescending(x => x.Score)
+                .ThenBy(x => x.Track.TrackNo)
+                .FirstOrDefault();
+
+            if (scored is not null && scored.Score >= 0.72)
             {
-                SetMatch(file, best);
+                SetMatch(file, scored.Track);
+                unassignedTracks.Remove(scored.Track);
             }
         }
         SetStatus("자동 매칭 완료. 틀린 항목은 파일/트랙 선택 후 선택 연결로 수정");
@@ -654,6 +781,45 @@ public partial class MainWindow : Window
         var total = aw.Union(bw).Count();
         return total == 0 ? 0 : (double)common / total;
     }
+
+    private static int ParseLeadingTrackNumber(string fileName)
+    {
+        var match = Regex.Match(System.IO.Path.GetFileNameWithoutExtension(fileName), @"^\s*(\d{1,3})(?=[\s._-])");
+        return match.Success && int.TryParse(match.Groups[1].Value, out var number) ? number : 0;
+    }
+
+    private static double TitleMatchScore(string fileTitle, string trackTitle)
+    {
+        if (string.IsNullOrWhiteSpace(fileTitle) || string.IsNullOrWhiteSpace(trackTitle))
+        {
+            return 0;
+        }
+
+        if (string.Equals(fileTitle, trackTitle, StringComparison.OrdinalIgnoreCase))
+        {
+            return 1;
+        }
+
+        var fileVersion = VersionMarker(fileTitle);
+        var trackVersion = VersionMarker(trackTitle);
+        if (!string.Equals(fileVersion, trackVersion, StringComparison.OrdinalIgnoreCase))
+        {
+            return 0.15;
+        }
+
+        return Similarity(fileTitle, trackTitle);
+    }
+
+    private static string VersionMarker(string title)
+    {
+        var markers = Regex.Matches(title,
+                @"\b(inst(?:rumental)?|acoustic|remix|remaster(?:ed)?|live|radio edit|edit|version|karaoke)\b",
+                RegexOptions.IgnoreCase)
+            .Select(match => match.Value.ToLowerInvariant())
+            .Distinct()
+            .OrderBy(value => value);
+        return string.Join("|", markers);
+    }
 }
 
 public sealed class AppState
@@ -675,6 +841,7 @@ public sealed class LocalTrack : NotifyBase
     public int Index { get => _index; set => Set(ref _index, value); }
     public required string Path { get; init; }
     public required string FileName { get; init; }
+    public uint TagTrackNumber { get; init; }
     public string CurrentTitle { get => _currentTitle; set => Set(ref _currentTitle, value); }
     public BugsTrack? MatchedTrack { get => _matchedTrack; private set => Set(ref _matchedTrack, value); }
     public string MatchedLabel => MatchedTrack is null ? "" : $"{MatchedTrack.TrackNo}. {MatchedTrack.Title}";
@@ -703,16 +870,24 @@ public sealed class LocalTrack : NotifyBase
     public static LocalTrack FromFile(string path)
     {
         var title = "";
+        uint trackNumber = 0;
         try
         {
             using var file = TagLib.File.Create(path);
             title = file.Tag.Title ?? "";
+            trackNumber = file.Tag.Track;
         }
         catch
         {
             title = "";
         }
-        return new LocalTrack { Path = path, FileName = System.IO.Path.GetFileName(path), CurrentTitle = title };
+        return new LocalTrack
+        {
+            Path = path,
+            FileName = System.IO.Path.GetFileName(path),
+            CurrentTitle = title,
+            TagTrackNumber = trackNumber
+        };
     }
 }
 

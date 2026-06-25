@@ -4,4 +4,7 @@ publish/
 *.user
 *.suo
 *.zip
+*.dll
+*.pdb
+source/
 .vs/

@@ -7,10 +7,21 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <AssemblyName>TuneTagger</AssemblyName>
+    <ApplicationIcon>Assets\TuneTagger.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="source\**\*.cs" />
+    <Page Remove="source\**\*.xaml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\TuneTagger.ico" />
+    <Resource Include="Assets\TuneTagger.png" />
   </ItemGroup>
 
 </Project>
